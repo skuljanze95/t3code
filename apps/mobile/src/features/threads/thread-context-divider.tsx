@@ -1,7 +1,9 @@
+import { useGT } from "gt-react-native";
 import type { ReactNode } from "react";
-import { Pressable, View, type ColorValue } from "react-native";
+import { Platform, Pressable, View, type ColorValue } from "react-native";
 import { AppText as Text } from "../../components/ui/AppText";
 import { SymbolView, type AppSymbolName } from "../../components/ui/AppSymbol";
+import { cn } from "../../lib/cn";
 import { ShimmeringWorkContent } from "./thread-work-log";
 
 export function ThreadContextDivider(props: {
@@ -69,7 +71,9 @@ export interface ThreadStatusLineModel {
 export function ThreadStatusLine(props: {
   readonly line: ThreadStatusLineModel;
   readonly iconColor: ColorValue;
+  readonly onClose?: () => void;
 }) {
+  const gt = useGT();
   const { line } = props;
   const { action } = line;
   const body = (
@@ -81,7 +85,26 @@ export function ThreadStatusLine(props: {
     </>
   );
   return (
-    <View className="mb-3 flex-row items-center gap-1.5 px-1 py-1">
+    <View
+      className={
+        props.onClose
+          ? cn(
+              "flex-row items-center gap-1.5 pl-1 pr-4",
+              Platform.OS === "android" ? "bg-thread-canvas" : "bg-screen",
+            )
+          : "mb-3 flex-row items-center gap-1.5 px-1 py-1"
+      }
+    >
+      {props.onClose ? (
+        <Pressable
+          accessibilityLabel={gt`Close`}
+          accessibilityRole="button"
+          className="size-10 items-center justify-center active:opacity-70"
+          onPress={props.onClose}
+        >
+          <SymbolView name="xmark" size={12} tintColor={props.iconColor} />
+        </Pressable>
+      ) : null}
       {line.onOpen ? (
         <Pressable
           accessibilityRole="button"
