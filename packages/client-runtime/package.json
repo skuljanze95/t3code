@@ -797,6 +797,10 @@
     "./pull-request-references": {
       "types": "./src/pullRequestReferences.ts",
       "default": "./src/pullRequestReferences.ts"
+    },
+    "./thread-attachments": {
+      "types": "./src/threadAttachments.ts",
+      "default": "./src/threadAttachments.ts"
     }
   },
   "scripts": {
