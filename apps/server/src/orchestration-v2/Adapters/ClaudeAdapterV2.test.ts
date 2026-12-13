@@ -3168,7 +3168,9 @@ describe("ClaudeAdapterV2 background compaction", () => {
                 // Stands in for Claude's /compact on the copy: a boundary and a summary.
                 const copyPath = NodePath.join(projectDir, `${copyId}.jsonl`);
                 const copied = (yield* fileSystem.readFileString(copyPath)).trim().split("\n");
-                const head = JSON.parse(copied.at(-1)!).uuid;
+                const head = copied
+                  .map((line) => JSON.parse(line))
+                  .findLast((row) => row.forkedFrom)?.uuid;
                 yield* fileSystem.writeFileString(
                   copyPath,
                   `${[
@@ -3183,6 +3185,7 @@ describe("ClaudeAdapterV2 background compaction", () => {
                         content: [{ type: "text", text: "No response requested." }],
                       },
                     },
+                    { type: "last-prompt", leafUuid: uuid(99), sessionId: copyId },
                     {
                       type: "system",
                       subtype: "compact_boundary",
@@ -3388,9 +3391,17 @@ describe("ClaudeAdapterV2 background compaction", () => {
         );
         assert.isNull(yield* runtime.applyPreparedCompaction!(applyInput));
 
-        // Another Claude client continued the fork. Neither apply nor cleanup may take it.
+        // An interrupted /compact leaves the synthetic stop without a boundary.
         const forkPath = NodePath.join(projectDir, `${prepared.nativeThreadId}.jsonl`);
         const original = yield* fileSystem.readFileString(forkPath);
+        const rows = original.trimEnd().split("\n");
+        const boundary = rows.findIndex((line) => JSON.parse(line).subtype === "compact_boundary");
+        const interrupted = rows.slice(0, boundary).join("\n");
+        yield* fileSystem.writeFileString(forkPath, interrupted);
+        assert.isNull(yield* runtime.applyPreparedCompaction!(applyInput));
+        yield* runtime.discardPreparedCompaction!(prepared);
+        assert.isFalse(yield* fileSystem.exists(forkPath));
+        // Another Claude client continued the fork. Neither apply nor cleanup may take it.
         const continued = original + entry(9, "user", "another session");
         yield* fileSystem.writeFileString(forkPath, continued);
         assert.isNull(yield* runtime.applyPreparedCompaction!(applyInput));
