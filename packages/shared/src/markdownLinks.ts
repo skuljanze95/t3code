@@ -1055,15 +1055,33 @@ function visitLinkTails(
   }
 }
 
-export function extractMarkdownLinkHrefs(text: string): string[] {
-  const hrefs: Array<{ href: string; offset: number }> = [];
-  visitLinkTails(normalizeLoneCarriageReturns(text), (href, from, _to, start, image) => {
+export interface ExtractedMarkdownLink {
+  readonly href: string;
+  readonly label: string;
+  readonly image: boolean;
+}
+
+export function extractMarkdownLinks(text: string): ExtractedMarkdownLink[] {
+  const normalized = normalizeLoneCarriageReturns(text);
+  const links: Array<ExtractedMarkdownLink & { offset: number }> = [];
+  visitLinkTails(normalized, (href, from, _to, start, image) => {
     if (image) {
-      while ((hrefs.at(-1)?.offset ?? -Infinity) > start) hrefs.pop();
+      while ((links.at(-1)?.offset ?? -Infinity) > start) links.pop();
     }
-    if (href) hrefs.push({ href, offset: from });
+    if (href) {
+      links.push({
+        href,
+        label: normalized.slice(start + (image ? 2 : 1), from - 1).trim(),
+        image,
+        offset: from,
+      });
+    }
   });
-  return hrefs.map(({ href }) => href);
+  return links.map(({ href, label, image }) => ({ href, label, image }));
+}
+
+export function extractMarkdownLinkHrefs(text: string): string[] {
+  return extractMarkdownLinks(text).map(({ href }) => href);
 }
 
 export function resolveMarkdownFileLinkTarget(

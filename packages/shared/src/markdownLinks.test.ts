@@ -3,6 +3,7 @@ import { serializeComposerFileLink } from "./composerTrigger.ts";
 import {
   extractInlineCodeSpans,
   extractMarkdownLinkHrefs,
+  extractMarkdownLinks,
   resolveMarkdownFileLinkTarget,
 } from "./markdownLinks.ts";
 
@@ -205,6 +206,15 @@ describe("extractMarkdownLinkHrefs", () => {
     ],
   ])("keeps balanced parentheses in a destination like the parser: %s", (markdown, hrefs) => {
     expect(extractMarkdownLinkHrefs(markdown)).toEqual(hrefs);
+  });
+
+  it("preserves image flags and labels in extractMarkdownLinks", () => {
+    expect(
+      extractMarkdownLinks("![chart](/tmp/chart.png) and [notes.md](/repo/notes.md:10)"),
+    ).toEqual([
+      { href: "/tmp/chart.png", label: "chart", image: true },
+      { href: "/repo/notes.md:10", label: "notes.md", image: false },
+    ]);
   });
 });
 
